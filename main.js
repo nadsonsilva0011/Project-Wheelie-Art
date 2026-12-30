@@ -265,3 +265,52 @@ function passo(dt){
 aplicar();irLobby();
 let antes=0;
 (function loop(t){requestAnimationFrame(loop);const dt=Math.min(.033,(t-antes)/1000||0);antes=t;passo(dt);comp.render()})(0);
+const loader = new THREE.GLTFLoader();
+let modeloMoto = null;
+let modeloPiloto = null;
+
+function aplicarCorMoto(obj, corHex) {
+  const cor = lin(corHex);
+  obj.traverse((filho) => {
+    if (!filho.isMesh) return;
+    filho.castShadow = filho.receiveShadow = true;
+    const nome = (filho.name + ' ' + (filho.material?.name || '')).toLowerCase();
+    if (/tanque|carenagem|pintura|body|paint|cor|frame/.test(nome)) {
+      filho.material = tinta.clone();
+      filho.material.color.copy(cor);
+    }
+  });
+}
+
+function carregarModelos(indiceInicial = cfg.moto) {
+  loader.load('./kawashaki_ninja_h2.glb', (gltf) => {
+    modeloMoto = gltf.scene;
+    modeloMoto.scale.set(1, 1, 1);
+    modeloMoto.position.set(0, -0.42, -0.75);
+    modeloMoto.rotation.y = Math.PI;
+    montar(indiceInicial);
+  }, undefined, (err) => console.error('Erro ao carregar moto:', err));
+
+  loader.load('./piloto.glb', (gltf) => {
+    modeloPiloto = gltf.scene;
+    modeloPiloto.scale.set(1, 1, 1);
+    modeloPiloto.position.set(0, 0.25, -0.35);
+    modeloPiloto.rotation.y = Math.PI;
+    emp.add(modeloPiloto);
+  }, undefined, (err) => console.error('Erro ao carregar piloto:', err));
+}
+
+function montar(i) {
+  const [, , c, s] = MOTOS[i];
+  corpo.clear();
+  tinta.color.copy(lin(c));
+
+  if (modeloMoto) {
+    const clone = modeloMoto.clone();
+    clone.scale.multiplyScalar(s);
+    aplicarCorMoto(clone, c);
+    corpo.add(clone);
+  }
+}
+
+carregarModelos(cfg.moto);
