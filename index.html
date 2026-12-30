@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moto de Grau 3D</title>
+<meta name="claude:search" content="Jogo 3D de moto de grau no navegador, com câmera atrás da moto. O jogador acelera, freia, empina e roda por uma cidade do interior em grade, com trânsito e lombadas, somando pontos pelo tempo no grau. Tem lobby com garagem de 30 motos, configurações e troca de roupa do piloto, visual com materiais realistas (pintura metálica, borracha, metal) e brilho neon, controles de toque e teclado.">
+<style>
+:root{--asf:#26232e;--sol:#ffc12e;--verde:#19a765;--verm:#e5484d;--txt:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:var(--asf);color:var(--txt);font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+.lobby .hud,.lobby #barra,.lobby #aviso,.lobby .ctl,.lobby #voltar{display:none}
+#lob{display:none;position:fixed;inset:0;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);pointer-events:none}
+.lobby #lob{display:flex}
+#lob h1{font:italic 900 40px/1 system-ui;color:var(--sol);text-shadow:4px 4px 0 var(--verm)}
+.painel{pointer-events:auto;width:min(340px,100%);display:flex;flex-direction:column;gap:10px;max-height:62%;overflow-y:auto}
+.painel[hidden]{display:none}
+.painel button{height:56px;flex:none;touch-action:manipulation}
+.linha{display:flex;gap:8px}.painel .linha button{width:56px}.linha select{flex:1;min-width:0;border-radius:14px;font-size:16px;padding:0 8px}#tipo{text-align:center}.painel #equipar{background:var(--verde)}
+#motos,#config,#roupas{background:#120d22e6;border-radius:20px;padding:16px}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px}
+input[type=checkbox]{width:24px;height:24px}
+.cores{display:flex;gap:10px;margin-top:6px}.painel .cores button{width:42px;height:42px;border-radius:50%}.painel .cores .on{border-color:var(--sol);border-width:5px}
+#voltar{position:fixed;left:50%;margin-left:-40px;top:calc(env(safe-area-inset-top,0px) + 12px);width:80px;height:36px;font-size:13px}
+.troca #esq{left:auto;right:0}.troca #dir{right:auto;left:0}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;display:flex;justify-content:space-between;text-shadow:0 2px 4px #0008;pointer-events:none;font-variant-numeric:tabular-nums}
+.hud b{display:block;font-size:30px;font-style:italic;font-weight:900}
+.hud div:last-child{text-align:right}
+#barra{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 82px);width:220px;height:12px;margin-left:-110px;background:#0007;border-radius:6px;overflow:hidden}
+#barra s{position:absolute;left:54%;width:31%;height:100%;background:var(--verde);opacity:.55}
+#barra i{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sol)}
+#aviso{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 104px);text-align:center;font:italic 900 24px system-ui;color:var(--sol);text-shadow:0 2px 0 #000a;pointer-events:none}
+.ctl{position:fixed;bottom:0;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;gap:10px;grid-template-columns:72px 72px}
+#esq{left:0}#dir{right:0}
+button{border:3px solid #fff9;background:#0006;color:#fff;border-radius:18px;height:72px;font:900 16px system-ui;touch-action:none;cursor:pointer}
+button.on{transform:scale(.93);filter:brightness(1.5)}
+#grau{grid-column:span 2;background:var(--sol);color:#231a00;font-size:26px;font-style:italic}
+#freio{background:var(--verm)}#acel{background:var(--verde)}
+#tela{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1a1426cc;text-align:center;padding:24px;z-index:5}
+#tela h1{font:italic 900 46px/1 system-ui;color:var(--sol);text-shadow:4px 4px 0 var(--verm)}
+#tela p{max-width:32ch;line-height:1.5}
+#jogar,#blobby{padding:0 36px;font-size:20px}#jogar,#bjogar{background:var(--verde)}#bjogar{font-size:24px}
+#extra{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 212px);display:flex;flex-direction:column;gap:8px}
+#extra button{width:64px;height:50px;font-size:12px;border-radius:30px}
+.lobby #extra{display:none}.troca #extra{right:auto;left:12px}
+#freio,#acel{height:96px;background-image:repeating-linear-gradient(#0000 0 9px,#0005 9px 13px)}
+#sons{max-width:160px}
+@media(max-height:500px){#extra{flex-direction:row}}
+</style>
+</head>
+<body>
+<div class="hud"><div><b id="pts">0</b>pontos</div><div><b id="vel">0</b>km/h</div></div>
+<div id="barra"><s></s><i id="ang"></i></div>
+<div id="aviso"></div>
+<div class="ctl" id="esq"><button data-k="l" aria-label="Virar à esquerda">◀</button><button data-k="r" aria-label="Virar à direita">▶</button></div>
+<div class="ctl" id="dir"><button data-k="g" id="grau">GRAU</button><button data-k="b" id="freio">FREIO</button><button data-k="a" id="acel">ACELERA</button></div>
+<button id="voltar">Lobby</button>
+<div id="extra"><button data-k="c">CORTE</button><button data-k="h">BUZINA</button><button id="camb">CÂMERA</button></div>
+<div id="tela"><h1 id="tit"></h1><p id="msg"></p><button id="jogar">Jogar de novo</button><button id="blobby">Voltar ao lobby</button></div>
+<div id="lob">
+  <h1>Moto de Grau 3D</h1>
+  <div id="menu" class="painel"><button id="bjogar">JOGAR</button><button data-p="config">CONFIGURAÇÕES</button><button data-p="motos">MOTOS</button><button data-p="roupas">ROUPAS</button></div>
+  <div id="motos" class="painel" hidden><div class="linha"><button id="mant" aria-label="Moto anterior">◀</button><select id="lista" aria-label="Modelo da moto"></select><button id="mprox" aria-label="Próxima moto">▶</button></div><p id="tipo"></p><button id="equipar"></button><button data-p="menu">Voltar</button></div>
+  <div id="config" class="painel" hidden>
+    <h3>Áudio</h3><label>Volume do motor<input type="range" id="vol" min="0" max="1" step=".05"></label>
+    <label>Gravações da moto<input type="file" id="sons" accept="audio/*" multiple></label><p id="sonsinfo">Arquivos: motor, corte, escape e buzina.</p>
+    <h3>Gráficos</h3><label>Resolução<select id="res"><option value="0">Baixa</option><option value="1">Média</option><option value="2">Alta</option></select></label><label>Brilho HDR<input type="checkbox" id="brilho"></label>
+    <h3>Controles</h3><label>Sensibilidade da direção<input type="range" id="sens" min=".5" max="1.5" step=".1"></label><label>Inverter lados dos botões<input type="checkbox" id="troca"></label>
+    <p>Segure ACELERA e toque em GRAU. Na faixa verde os pontos dobram. FREIO abaixa a frente.</p>
+    <button data-p="menu">Voltar</button>
+  </div>
+  <div id="roupas" class="painel" hidden><div id="cabides"></div><button data-p="menu">Voltar</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="mapa.js"></script>
+<script src="trafego.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
